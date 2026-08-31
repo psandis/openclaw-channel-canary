@@ -1,0 +1,4 @@
+node_modules/
+dist/
+.oc-canary/
+*.log

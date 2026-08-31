@@ -1,0 +1,213 @@
+# OpenClaw Channel Canary
+
+A local-first diagnostic CLI for OpenClaw chat channels.
+
+It answers one question: does an OpenClaw channel (WhatsApp, Telegram, etc.) actually look operational from the delivery-plane perspective, or does it only look healthy at the gateway/config level?
+
+It wraps documented, read-only OpenClaw diagnostic commands, collects evidence, and generates a Markdown + JSON report. It does not replace OpenClaw's own health/status/doctor commands, and it does not modify OpenClaw state.
+
+> Status: early implementation. CLI skeleton (`check` command, options, help) and the OpenClaw command runner are built and tested. Evidence collectors, analyzers, and report generation are not implemented yet. See the Roadmap section below for what's left.
+
+## Requirements
+
+- Node.js (LTS)
+- pnpm
+- OpenClaw CLI installed and reachable on `PATH`
+
+## Install
+
+```bash
+pnpm install
+pnpm build
+```
+
+Verified: `pnpm install` and `pnpm build` have both been run against this repo and succeed (`tsc` compiles `src/` to `dist/` with no errors).
+
+To make the `oc-canary` binary available globally (standard pnpm syntax; not yet run/verified in this repo):
+
+```bash
+pnpm link --global
+```
+
+## Usage
+
+Run from source during development (verified, no build/link required):
+
+```bash
+npx tsx src/cli.ts --help
+npx tsx src/cli.ts check --help
+npx tsx src/cli.ts check --channel whatsapp
+```
+
+Once built and linked globally, the same commands run as:
+
+```bash
+oc-canary check --channel whatsapp
+oc-canary check --channel telegram --lines 500
+oc-canary check --channel all
+oc-canary check --channel slack --profile work
+```
+
+Only the `check` subcommand exists today, and it currently prints the parsed options as JSON, it does not yet collect evidence or write a report. For example, right now:
+
+```bash
+$ npx tsx src/cli.ts check --channel whatsapp
+{
+  "channel": "whatsapp",
+  "lines": "200",
+  "timeout": "15000",
+  "output": ".oc-canary",
+  "format": "both",
+  "redact": true,
+  "failOn": "fail",
+  "logs": true,
+  "deadLetters": true
+}
+```
+
+### Options
+
+| Flag | Description | Default |
+|---|---|---|
+| `--channel <name\|all>` | Channel to check | `all` |
+| `--account <id>` | Channel account id | - |
+| `--profile <name>` | OpenClaw profile | - |
+| `--lines <number>` | Log lines to collect | `200` |
+| `--timeout <ms>` | Per-command timeout | `15000` |
+| `--output <dir>` | Output directory | `.oc-canary` |
+| `--format <md\|json\|both>` | Output format | `both` |
+| `--no-logs` | Skip log collection | - |
+| `--no-dead-letters` | Skip dead-letter collection | - |
+| `--redact` | Redact sensitive values | `true` |
+| `--fail-on <warn\|fail>` | Exit non-zero threshold | `fail` |
+| `--verbose` | Print command execution details | - |
+
+## Storage
+
+Not implemented yet. Once evidence collection and report generation are built, each run will write to the output directory (default `.oc-canary/`):
+
+```text
+.oc-canary/
+  report.md
+  report.json
+  evidence/
+    openclaw-version.txt
+    health.json
+    status-deep.json
+    channels-list.json
+    channels-status.json
+    channels-logs-<channel>.jsonl
+```
+
+This list has already been corrected once against the real OpenClaw CLI (v2026.2.13): `gateway probe`/`gateway status` and `channels dead-letters` do not exist as real commands, see the Limitations section. No data will leave the local machine. Sensitive values (API keys, tokens, emails, webhook URLs) will be redacted by default before being written to disk.
+
+## Configuration
+
+No config file is required. Behavior is controlled entirely through CLI flags (see Usage above) and the OpenClaw CLI's own profile system via `--profile`.
+
+## Exit Codes
+
+| Code | Meaning |
+|---|---|
+| `0` | Completed, result below failure threshold |
+| `1` | Completed, result meets failure threshold |
+| `2` | Invalid CLI usage |
+| `3` | OpenClaw CLI not found |
+| `4` | Command execution error |
+| `5` | Report write error |
+
+## Development
+
+```bash
+pnpm install
+pnpm test
+pnpm lint
+pnpm build
+```
+
+- Package manager: pnpm
+- Tests: Vitest, located in `tests/` (not colocated with source)
+- Lint/format: Biome
+
+Verified: `pnpm test` runs `tests/commandRunner.smoke.test.ts`, which spawns real subprocesses (not mocked) to confirm `runCommand()` correctly handles a non-zero exit code, a missing binary, and a timeout, all 3 tests pass. `pnpm build` has been verified to compile cleanly.
+
+## Test & Verify
+
+To confirm the CLI itself behaves as documented, from the project root:
+
+```bash
+npx tsx src/cli.ts --version
+npx tsx src/cli.ts --help
+npx tsx src/cli.ts check --help
+npx tsx src/cli.ts check --channel whatsapp
+pnpm test
+```
+
+All of the above have been run against this codebase and produce the output shown in this README, none of it is illustrative/fabricated.
+
+## Limitations
+
+This tool does not prove user-visible message delivery in v0.1. It reports the highest diagnostic proof level reached (`config-only`, `gateway-health`, or `channel-probe`) and states explicitly when delivery is not confirmed. Real canary-message send/receive testing is planned for v0.2 (Telegram) and v0.3 (WhatsApp, assisted).
+
+The original spec assumed some OpenClaw commands that were later found not to exist, verified against real `openclaw` v2026.2.13:
+
+- `openclaw gateway probe` / `openclaw gateway status` do not exist. `gateway` only starts the gateway process. Gateway reachability is instead read from `openclaw health --json` and `openclaw status --deep --json`.
+- `openclaw channels dead-letters list` does not exist, confirmed against both the CLI and its own docs index. Dead-letter/outbound-failure evidence will instead come from keyword scanning of `openclaw channels logs`.
+- `openclaw channels status --probe` does not accept a `--channel` filter in this version, despite OpenClaw's own docs claiming it does. It returns probe data for all channels at once; the target channel must be picked out of that combined response.
+
+## Roadmap
+
+### Pipeline stages (per channel check)
+
+1. `openclaw_cli_available`
+2. `gateway_reachable` (via `health --json` / `status --deep --json`, not `gateway probe`, see Limitations)
+3. `gateway_health_available`
+4. `channel_listed`
+5. `channel_configured`
+6. `channel_enabled`
+7. `channel_live_probe` (via `channels status --probe --json`, all channels at once, filtered client-side)
+8. `channel_logs_collected`
+9. `channel_dead_letters` (derived from log keyword scan, no dedicated command exists)
+10. `delivery_proof_level`
+
+Each stage resolves to `pass` / `warn` / `fail` with supporting evidence. Types for this live in [`src/core/types.ts`](./src/core/types.ts) (`StageResult`, `CanaryReport`, `Finding`, `Recommendation`, etc.), verified to compile with `tsc`.
+
+### Remaining implementation steps
+
+- [x] Project init, tsconfig, tooling (pnpm/Vitest/Biome)
+- [x] Minimal CLI (`check` command, options, help text)
+- [x] Command runner (`src/openclaw/commandRunner.ts`), tested against real subprocess failure modes and the real `openclaw` binary
+- [x] Core data model (`src/core/types.ts`)
+- [ ] Evidence collectors (version, health, status-deep, channels list/status/logs)
+- [ ] JSON-fallback handling (some commands silently drop `--json` and print text when the gateway is unreachable, confirmed during testing)
+- [ ] Gateway analyzer
+- [ ] Channel analyzer
+- [ ] Log analyzer (also carries dead-letter detection, see stage 9 above)
+- [ ] Decision engine
+- [ ] Markdown report writer
+- [ ] JSON report writer
+- [ ] Redaction utility
+
+### v0.1 acceptance criteria
+
+v0.1 is done when `oc-canary check --channel whatsapp`:
+
+1. Runs.
+2. Detects a missing OpenClaw CLI.
+3. Collects gateway health evidence (`health --json`, `status --deep --json`).
+4. Collects channel status/probe evidence.
+5. Collects bounded channel logs.
+6. Surfaces dead-letter/outbound-failure evidence via log keyword scan.
+7. Writes `report.md` and `report.json`.
+8. Redacts obvious secrets.
+9. Explains where the delivery chain appears to fail.
+10. Does not claim user-visible delivery is confirmed.
+
+### Future versions
+
+- **v0.2** — `oc-canary send-test --channel telegram --target <chat-id>`: send a real test phrase and observe inbound/processing/outbound.
+- **v0.3** — `oc-canary guide --channel whatsapp`: assisted canary where the user manually sends a generated phrase and the tool watches logs for it, avoiding automated WhatsApp sending.
+
+## License
+
+MIT, see [LICENSE](./LICENSE).
