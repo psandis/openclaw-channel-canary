@@ -8,7 +8,7 @@ It answers one question: does an OpenClaw channel (WhatsApp, Telegram, etc.) act
 
 It wraps documented, read-only OpenClaw diagnostic commands, collects evidence, and generates a Markdown + JSON report. It does not replace OpenClaw's own health/status/doctor commands, and it does not modify OpenClaw state.
 
-> Status: early implementation. CLI skeleton, command runner, evidence collectors, analyzers, decision engine, and JSON report generation are built and tested against a real local `openclaw` CLI (both gateway-reachable and gateway-unreachable states). `oc-canary check` now produces a real pass/warn/fail verdict. Markdown report output and redaction are not implemented yet. See [CHANGELOG.md](./CHANGELOG.md) for version history and the Roadmap section below for what's left.
+> Status: early implementation. CLI skeleton, command runner, evidence collectors, analyzers, decision engine, redaction, and JSON report generation are built and tested against a real local `openclaw` CLI (both gateway-reachable and gateway-unreachable states). `oc-canary check` now produces a real pass/warn/fail verdict with evidence redacted by default. Markdown report output is not implemented yet. See [CHANGELOG.md](./CHANGELOG.md) for version history and the Roadmap section below for what's left.
 
 ## Requirements
 
@@ -75,28 +75,27 @@ Exit code follows `--fail-on` (default `fail`): `0` for pass/warn, `1` when the 
 | `--format <md\|json\|both>` | Output format | `both` |
 | `--no-logs` | Skip log collection | - |
 | `--no-dead-letters` | Skip dead-letter collection | - |
-| `--redact` | Redact sensitive values | `true` |
+| `--no-redact` | Do not redact sensitive values (on by default) | redact `true` |
 | `--fail-on <warn\|fail>` | Exit non-zero threshold | `fail` |
 | `--verbose` | Print command execution details | - |
 
 ## Storage
 
-Not implemented yet. Once evidence collection and report generation are built, each run will write to the output directory (default `.oc-canary/`):
+Each run writes to the output directory (default `.oc-canary/`), verified against real output:
 
 ```text
 .oc-canary/
-  report.md
   report.json
   evidence/
     openclaw-version.txt
-    health.json
-    status-deep.json
+    health.json (or .txt if the gateway is unreachable)
+    status-deep.json (or .txt if the gateway is unreachable)
     channels-list.json
-    channels-status.json
-    channels-logs-<channel>.jsonl
+    channels-status-probe.json (or .txt if the gateway is unreachable)
+    channels-logs-<channel>.json
 ```
 
-This list has already been corrected once against the real OpenClaw CLI (v2026.2.13): `gateway probe`/`gateway status` and `channels dead-letters` do not exist as real commands, see the Limitations section. No data will leave the local machine. Sensitive values (API keys, tokens, emails, webhook URLs) will be redacted by default before being written to disk.
+`report.md` is not generated yet (see Roadmap). No data leaves the local machine. Sensitive values (API keys, tokens, emails, webhook URLs, phone-number-like targets) are redacted by default (`src/utils/redact.ts`, patterns in `src/core/redactionPatterns.json`) before being written to disk, disable with `--no-redact`.
 
 ## Configuration
 
@@ -183,8 +182,8 @@ Each stage resolves to `pass` / `warn` / `fail` with supporting evidence. Types 
 - [x] Channel analyzer (`src/analyzers/channelAnalyzer.ts`): `channel_listed` is fully verified; `channel_live_probe`'s per-channel result interpretation (`works`/`probe failed`/etc.) is unimplemented, no configured channel has been available to verify that schema
 - [x] Log analyzer (`src/analyzers/logAnalyzer.ts`), also carries dead-letter detection (stage 9); checks the response's actual `channel` field before trusting keyword matches, see CHANGELOG 0.3.0 for the bug this fixed
 - [x] Decision engine (`src/analyzers/decisionEngine.ts`), `oc-canary check` now produces a real `pass`/`warn`/`fail` verdict and a real exit code via `--fail-on`
+- [x] Redaction utility (`src/utils/redact.ts`), patterns configurable via `src/core/redactionPatterns.json`, on by default, disable with `--no-redact`
 - [ ] Markdown report writer
-- [ ] Redaction utility
 
 ### v0.1 acceptance criteria
 

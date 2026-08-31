@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0 - 2026-08-31
+
+- Added the redaction utility (`src/utils/redact.ts`), configurable via a JSON data file (`src/core/redactionPatterns.json`) rather than hardcoded patterns: API keys, Bearer tokens, Slack tokens, emails, webhook URLs, and E.164-style phone numbers (a GDPR-relevant concern, WhatsApp/Telegram targets are personal phone numbers)
+- Evidence files are now redacted by default before being written to `.oc-canary/evidence/`; `EvidenceFile.redacted` reflects whether a redaction actually occurred
+- If redaction would corrupt JSON structure (e.g. a match inside an unquoted numeric value), falls back to saving redacted text instead of writing broken JSON
+- Fixed `--redact`: it was declared as a plain flag with a hardcoded default and had no way to actually be turned off. Replaced with `--no-redact`, matching the existing `--no-logs`/`--no-dead-letters` pattern
+- Added 8 new tests for the redaction utility (25 total)
+
 ## 0.3.0 - 2026-08-31
 
 - Added the analyzers and decision engine: `gatewayAnalyzer.ts`, `channelAnalyzer.ts`, `logAnalyzer.ts`, `decisionEngine.ts`. `oc-canary check` now produces a real pass/warn/fail verdict instead of a placeholder

@@ -19,7 +19,7 @@ program
   .option('--bundle', 'Create sanitized evidence bundle later')
   .option('--no-logs', 'Do not collect logs')
   .option('--no-dead-letters', 'Do not collect dead letters')
-  .option('--redact', 'Redact sensitive values', true)
+  .option('--no-redact', 'Do not redact sensitive values')
   .option('--fail-on <warn|fail>', 'Exit non-zero on threshold', 'fail')
   .option('--verbose', 'Print command execution details')
   .addHelpText(
@@ -37,6 +37,7 @@ Examples:
       lines: Number(options.lines),
       timeoutMs: Number(options.timeout),
       outputDir: options.output,
+      redact: options.redact,
     });
 
     console.log(`Report written to ${options.output}/report.json`);

@@ -28,6 +28,7 @@ export type CheckCommandOptions = {
   lines: number;
   timeoutMs: number;
   outputDir: string;
+  redact: boolean;
 };
 
 function countByStatus(status: CanaryStatus, statuses: CanaryStatus[]): number {
@@ -39,7 +40,13 @@ export async function runCheckCommand(options: CheckCommandOptions): Promise<Can
 
   const version = await collectOpenClawVersion(options.timeoutMs);
   evidenceFiles.push(
-    await writeEvidenceFile(options.outputDir, 'openclaw-version', 'openclaw --version', version),
+    await writeEvidenceFile(
+      options.outputDir,
+      'openclaw-version',
+      'openclaw --version',
+      version,
+      options.redact,
+    ),
   );
 
   const cliAvailable: StageResult =
@@ -59,7 +66,13 @@ export async function runCheckCommand(options: CheckCommandOptions): Promise<Can
 
   const health = await collectHealth(options.timeoutMs);
   evidenceFiles.push(
-    await writeEvidenceFile(options.outputDir, 'health', 'openclaw health --json', health),
+    await writeEvidenceFile(
+      options.outputDir,
+      'health',
+      'openclaw health --json',
+      health,
+      options.redact,
+    ),
   );
 
   const statusDeep = await collectStatusDeep(options.timeoutMs);
@@ -69,6 +82,7 @@ export async function runCheckCommand(options: CheckCommandOptions): Promise<Can
       'status-deep',
       'openclaw status --deep --json',
       statusDeep,
+      options.redact,
     ),
   );
 
@@ -79,6 +93,7 @@ export async function runCheckCommand(options: CheckCommandOptions): Promise<Can
       'channels-list',
       'openclaw channels list --json',
       channelsList,
+      options.redact,
     ),
   );
 
@@ -89,6 +104,7 @@ export async function runCheckCommand(options: CheckCommandOptions): Promise<Can
       'channels-status-probe',
       'openclaw channels status --probe --json',
       channelsStatusProbe,
+      options.redact,
     ),
   );
 
@@ -99,6 +115,7 @@ export async function runCheckCommand(options: CheckCommandOptions): Promise<Can
       `channels-logs-${options.channel}`,
       `openclaw channels logs --channel ${options.channel} --lines ${options.lines} --json`,
       channelLogs,
+      options.redact,
     ),
   );
 
