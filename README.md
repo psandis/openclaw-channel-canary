@@ -1,5 +1,7 @@
 # OpenClaw Channel Canary
 
+[![npm](https://img.shields.io/npm/v/openclaw-channel-canary?style=flat-square)](https://www.npmjs.com/package/openclaw-channel-canary)
+
 A local-first diagnostic CLI for OpenClaw chat channels.
 
 It answers one question: does an OpenClaw channel (WhatsApp, Telegram, etc.) actually look operational from the delivery-plane perspective, or does it only look healthy at the gateway/config level?
