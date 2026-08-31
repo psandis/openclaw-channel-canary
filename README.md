@@ -8,7 +8,7 @@ It answers one question: does an OpenClaw channel (WhatsApp, Telegram, etc.) act
 
 It wraps documented, read-only OpenClaw diagnostic commands, collects evidence, and generates a Markdown + JSON report. It does not replace OpenClaw's own health/status/doctor commands, and it does not modify OpenClaw state.
 
-> Status: early implementation. CLI skeleton (`check` command, options, help) and the OpenClaw command runner are built and tested. Evidence collectors, analyzers, and report generation are not implemented yet. See the Roadmap section below for what's left.
+> Status: early implementation. CLI skeleton, command runner, evidence collectors, and JSON report generation are built and tested against the real `openclaw` CLI. Analyzers and the decision engine (the part that turns evidence into a real pass/warn/fail verdict) are not implemented yet, current verdicts are placeholders. See [CHANGELOG.md](./CHANGELOG.md) for version history and the Roadmap section below for what's left.
 
 ## Requirements
 
@@ -50,22 +50,15 @@ oc-canary check --channel all
 oc-canary check --channel slack --profile work
 ```
 
-Only the `check` subcommand exists today, and it currently prints the parsed options as JSON, it does not yet collect evidence or write a report. For example, right now:
+Only the `check` subcommand exists today. It collects real evidence from the `openclaw` CLI (version, health, status --deep, channels list, channels status --probe, channel logs), writes each to `.oc-canary/evidence/`, and writes `.oc-canary/report.json`. The `pass`/`warn`/`fail` verdicts in that report are placeholders, the analyzers and decision engine that would produce a real verdict are not built yet (see Roadmap). Right now, running it looks like:
 
 ```bash
 $ npx tsx src/cli.ts check --channel whatsapp
-{
-  "channel": "whatsapp",
-  "lines": "200",
-  "timeout": "15000",
-  "output": ".oc-canary",
-  "format": "both",
-  "redact": true,
-  "failOn": "fail",
-  "logs": true,
-  "deadLetters": true
-}
+Report written to .oc-canary/report.json
+Status: warn (analysis not yet implemented, see report for details)
 ```
+
+`report.md` and `--no-logs`/`--no-dead-letters`/`--bundle`/`--redact`/`--fail-on` are accepted as options but not yet acted on.
 
 ### Options
 
@@ -180,14 +173,15 @@ Each stage resolves to `pass` / `warn` / `fail` with supporting evidence. Types 
 - [x] Minimal CLI (`check` command, options, help text)
 - [x] Command runner (`src/openclaw/commandRunner.ts`), tested against real subprocess failure modes and the real `openclaw` binary
 - [x] Core data model (`src/core/types.ts`)
-- [ ] Evidence collectors (version, health, status-deep, channels list/status/logs)
-- [ ] JSON-fallback handling (some commands silently drop `--json` and print text when the gateway is unreachable, confirmed during testing)
+- [x] Evidence collectors (version, health, status-deep, channels list/status-probe/logs), tested end-to-end against the real `openclaw` binary
+- [x] JSON-fallback handling (`parsers.ts`), confirmed against real cases where `openclaw` silently drops `--json` and prints text, or fails with empty stdout
+- [x] Evidence file writer (`.oc-canary/evidence/`)
+- [x] JSON report writer (`.oc-canary/report.json`)
 - [ ] Gateway analyzer
 - [ ] Channel analyzer
 - [ ] Log analyzer (also carries dead-letter detection, see stage 9 above)
-- [ ] Decision engine
+- [ ] Decision engine (current `pass`/`warn`/`fail` verdicts in the report are placeholders, not real analysis)
 - [ ] Markdown report writer
-- [ ] JSON report writer
 - [ ] Redaction utility
 
 ### v0.1 acceptance criteria
