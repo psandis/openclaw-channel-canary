@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0 - 2026-08-31
+
+- Added the analyzers and decision engine: `gatewayAnalyzer.ts`, `channelAnalyzer.ts`, `logAnalyzer.ts`, `decisionEngine.ts`. `oc-canary check` now produces a real pass/warn/fail verdict instead of a placeholder
+- Verified real JSON schemas for `health --json` and `status --deep --json` against a running local gateway (`gateway.reachable`, `gateway.misconfigured`, `health.ok`), used to build the gateway analyzer
+- Found and fixed a false-positive bug: `channels logs --channel <name>` silently returns logs scoped to `"all"` instead of erroring when the requested channel isn't configured, the log analyzer was misattributing unrelated noise (e.g. Ollama model-discovery errors) as channel delivery failures. Fixed by checking the response's actual `channel` field before trusting keyword matches
+- Log-scanning keywords moved to a data file (`src/core/logKeywords.json`) instead of being hardcoded in source
+- `--fail-on` now actually controls the process exit code, per the spec's exit code table
+- Added 11 new tests for the analyzers and decision engine (17 total), including a regression test for the log scope-mismatch bug
+- Dead-letter detection remains log-keyword-derived only, no dedicated command exists; per-channel live-probe result interpretation (`works`/`probe failed`/etc.) remains unimplemented, no configured channel has been available to verify that schema against
+
 ## 0.2.0 - 2026-08-31
 
 - Added evidence collectors (`src/openclaw/openclawCommands.ts`) wrapping the real, verified `openclaw` commands: `--version`, `health --json`, `status --deep --json`, `channels list --json`, `channels status --probe --json`, `channels logs --json`

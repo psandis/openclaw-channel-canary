@@ -40,10 +40,15 @@ Examples:
     });
 
     console.log(`Report written to ${options.output}/report.json`);
-    console.log(`Status: ${report.summary.status} (analysis not yet implemented, see report for details)`);
+    console.log(`Status: ${report.summary.status}`);
 
     if (options.verbose) {
       console.log(JSON.stringify(report, null, 2));
+    }
+
+    const threshold = options.failOn === 'warn' ? ['warn', 'fail'] : ['fail'];
+    if (threshold.includes(report.summary.status)) {
+      process.exitCode = 1;
     }
   });
 

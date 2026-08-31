@@ -1,0 +1,14 @@
+{
+  "inboundEvidence": ["web-inbound"],
+  "processingEvidence": ["web-auto-reply", "dispatch"],
+  "reconnectEvidence": ["web-reconnect", "web-heartbeat"],
+  "failureEvidence": [
+    "dead-letter",
+    "failed",
+    "error",
+    "not-running",
+    "disconnected",
+    "unauthorized"
+  ],
+  "contextKeywords": ["outbound", "pairing", "allowlist", "target", "delivery", "provider"]
+}

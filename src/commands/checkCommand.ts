@@ -10,12 +10,16 @@ import {
 } from '../openclaw/openclawCommands.js';
 import { writeEvidenceFile } from '../utils/filesystem.js';
 import { writeJsonReport } from '../reports/jsonReport.js';
+import { analyzeGateway } from '../analyzers/gatewayAnalyzer.js';
+import { analyzeChannel } from '../analyzers/channelAnalyzer.js';
+import { analyzeChannelLogs } from '../analyzers/logAnalyzer.js';
+import { decideChannelStatus } from '../analyzers/decisionEngine.js';
 import type {
   CanaryReport,
+  CanaryStatus,
   ChannelReport,
   EvidenceFile,
   Finding,
-  GatewayEvidence,
   StageResult,
 } from '../core/types.js';
 
@@ -25,6 +29,10 @@ export type CheckCommandOptions = {
   timeoutMs: number;
   outputDir: string;
 };
+
+function countByStatus(status: CanaryStatus, statuses: CanaryStatus[]): number {
+  return statuses.filter((s) => s === status).length;
+}
 
 export async function runCheckCommand(options: CheckCommandOptions): Promise<CanaryReport> {
   const evidenceFiles: EvidenceFile[] = [];
@@ -94,54 +102,60 @@ export async function runCheckCommand(options: CheckCommandOptions): Promise<Can
     ),
   );
 
-  const pendingFinding: Finding = {
-    severity: 'info',
-    code: 'analysis-not-implemented',
-    title: 'Evidence collected, analysis not yet implemented',
-    details:
-      'Gateway/channel/log analyzers and the decision engine are not built yet. Raw evidence has been collected and saved, but the pass/warn/fail verdicts below are placeholders, not real analysis.',
-  };
+  const gateway = analyzeGateway(health, statusDeep);
+  const channelAnalysis = analyzeChannel(options.channel, channelsList, channelsStatusProbe);
+  const logAnalysis = analyzeChannelLogs(options.channel, channelLogs);
 
-  const gatewayReachable = health.exitCode === 0 || statusDeep.exitCode === 0;
+  const channelListedStage = channelAnalysis.stages.find((s) => s.id === 'channel_listed');
+  if (!channelListedStage) {
+    throw new Error('channelAnalyzer did not produce a channel_listed stage');
+  }
 
-  const gateway: GatewayEvidence = {
-    status: 'warn',
-    reachable: gatewayReachable,
-    findings: [pendingFinding],
-    rawEvidenceRefs: ['health', 'status-deep'],
-  };
+  const decision = decideChannelStatus(
+    cliAvailable,
+    gateway.status,
+    channelListedStage,
+    logAnalysis.logStage,
+  );
 
   const stages: StageResult[] = [
     cliAvailable,
     {
       id: 'gateway_reachable',
       label: 'Gateway reachable',
-      status: 'warn',
-      evidence: gatewayReachable
-        ? 'health or status --deep succeeded'
-        : 'health and status --deep both failed',
-      details: 'Interpretation pending gateway analyzer',
+      status: gateway.status,
+      evidence: gateway.reachable === null ? 'unknown' : String(gateway.reachable),
     },
+    ...channelAnalysis.stages,
+    logAnalysis.logStage,
+    logAnalysis.deadLetterStage,
     {
-      id: 'channel_logs_collected',
-      label: 'Channel logs collected',
-      status: channelLogs.exitCode === 0 ? 'pass' : 'warn',
-      evidence:
-        channelLogs.exitCode === 0
-          ? 'openclaw channels logs succeeded'
-          : (channelLogs.error ?? 'log collection failed'),
+      id: 'delivery_proof_level',
+      label: 'Delivery proof level',
+      status: 'pass',
+      evidence: decision.proofLevel,
+      details:
+        'v0.1 does not send a real canary message. User-visible delivery is not proven by this proof level.',
     },
+  ];
+
+  const findings: Finding[] = [
+    ...gateway.findings,
+    ...channelAnalysis.findings,
+    ...logAnalysis.findings,
   ];
 
   const channelReport: ChannelReport = {
     channel: options.channel,
-    status: 'warn',
-    proofLevel: 'config-only',
+    status: decision.status,
+    proofLevel: decision.proofLevel,
     stages,
-    findings: [pendingFinding],
+    findings,
     recommendations: [],
     rawEvidenceRefs: evidenceFiles.map((f) => f.id),
   };
+
+  const channelStatuses = [channelReport.status];
 
   const report: CanaryReport = {
     tool: { name: pkg.name, version: pkg.version },
@@ -161,12 +175,12 @@ export async function runCheckCommand(options: CheckCommandOptions): Promise<Can
       deadLettersCollected: false,
     },
     summary: {
-      status: 'warn',
+      status: decision.status,
       checkedChannels: 1,
-      passedChannels: 0,
-      warnedChannels: 1,
-      failedChannels: 0,
-      topFindings: [pendingFinding],
+      passedChannels: countByStatus('pass', channelStatuses),
+      warnedChannels: countByStatus('warn', channelStatuses),
+      failedChannels: countByStatus('fail', channelStatuses),
+      topFindings: findings.slice(0, 5),
     },
     gateway,
     channels: [channelReport],
