@@ -1,26 +1,51 @@
 {
   "name": "openclaw-channel-canary",
   "version": "0.1.0",
-  "description": "Local-first diagnostic CLI for OpenClaw chat channel delivery health.",
+  "description": "Local-first diagnostic CLI for OpenClaw chat channel delivery health",
+  "keywords": [
+    "openclaw",
+    "cli",
+    "diagnostics",
+    "whatsapp",
+    "telegram",
+    "delivery",
+    "health-check",
+    "typescript"
+  ],
+  "homepage": "https://github.com/psandis/openclaw-channel-canary",
+  "bugs": {
+    "url": "https://github.com/psandis/openclaw-channel-canary/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/psandis/openclaw-channel-canary.git"
+  },
+  "license": "MIT",
+  "author": "psandis",
   "type": "module",
   "main": "dist/cli.js",
   "bin": {
     "oc-canary": "dist/cli.js"
+  },
+  "directories": {
+    "test": "tests"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "dev": "tsx src/cli.ts",
     "test": "vitest run",
     "lint": "biome check .",
-    "format": "biome format --write ."
+    "format": "biome format --write .",
+    "prepublishOnly": "pnpm build"
   },
-  "keywords": [
-    "openclaw",
-    "cli",
-    "diagnostics"
-  ],
-  "author": "",
-  "license": "MIT",
   "packageManager": "pnpm@10.12.1",
   "pnpm": {
     "onlyBuiltDependencies": [
