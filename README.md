@@ -205,8 +205,8 @@ v0.1 is done when `oc-canary check --channel whatsapp`:
 
 ### Future versions
 
-- **v0.2** — `oc-canary send-test --channel telegram --target <chat-id>`: send a real test phrase and observe inbound/processing/outbound.
-- **v0.3** — `oc-canary guide --channel whatsapp`: assisted canary where the user manually sends a generated phrase and the tool watches logs for it, avoiding automated WhatsApp sending.
+- **v0.2**: `oc-canary send-test --channel telegram --target <chat-id>` - send a real test phrase and observe inbound/processing/outbound.
+- **v0.3**: `oc-canary guide --channel whatsapp` - assisted canary where the user manually sends a generated phrase and the tool watches logs for it, avoiding automated WhatsApp sending.
 
 ## License
 
