@@ -1,12 +1,12 @@
 export type DeliveryProofLevel =
-  | 'config-only'
-  | 'gateway-health'
-  | 'channel-probe'
-  | 'inbound-observed'
-  | 'outbound-observed'
-  | 'user-visible-confirmed';
+  | "config-only"
+  | "gateway-health"
+  | "channel-probe"
+  | "inbound-observed"
+  | "outbound-observed"
+  | "user-visible-confirmed";
 
-export type CanaryStatus = 'pass' | 'warn' | 'fail';
+export type CanaryStatus = "pass" | "warn" | "fail";
 
 export type StageResult = {
   id: string;
@@ -35,7 +35,7 @@ export type CheckOptionsSnapshot = {
 };
 
 export type Finding = {
-  severity: 'info' | 'warning' | 'error';
+  severity: "info" | "warning" | "error";
   code: string;
   title: string;
   details: string;
@@ -43,7 +43,7 @@ export type Finding = {
 };
 
 export type Recommendation = {
-  priority: 'low' | 'medium' | 'high';
+  priority: "low" | "medium" | "high";
   title: string;
   command?: string;
   details: string;
@@ -52,7 +52,7 @@ export type Recommendation = {
 export type EvidenceFile = {
   id: string;
   path: string;
-  kind: 'json' | 'text' | 'log';
+  kind: "json" | "text" | "log";
   command: string;
   redacted: boolean;
 };

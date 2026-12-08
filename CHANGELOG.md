@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1 - 2026-12-08
+
+- Updated all dependencies to their latest versions: chalk 6.0.0 to 6.0.1, commander 15.0.0 to 15.1.0, execa 10.0.1 to 10.2.1, fs-extra 11.4.0 to 11.4.1, zod 4.5.4 to 4.6.7, @biomejs/biome 2.5.11 to 2.6.10, @types/node 26.4.0 to 26.6.11, tsx 4.23.13 to 4.23.15, vitest 4.1.11 to 5.1.2
+- Added `vite` as a direct dev dependency so Vitest no longer resolves an old vulnerable version; `pnpm audit` reports no known vulnerabilities (was 10)
+- Added `biome.json` (2 spaces, line width 100, recommended rules) that checks `src` and `tests` only. Before this, `pnpm lint` used the Biome defaults and also checked `dist` and `.oc-canary`, so it always failed. Formatting and import order of the sources were fixed by Biome; no behavior changed
+
 ## 0.4.0 - 2026-08-31
 
 - Added the redaction utility (`src/utils/redact.ts`), configurable via a JSON data file (`src/core/redactionPatterns.json`) rather than hardcoded patterns: API keys, Bearer tokens, Slack tokens, emails, webhook URLs, and E.164-style phone numbers (a GDPR-relevant concern, WhatsApp/Telegram targets are personal phone numbers)

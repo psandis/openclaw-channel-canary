@@ -1,20 +1,20 @@
-import logKeywords from '../core/logKeywords.json' with { type: 'json' };
-import type { CollectedEvidence } from '../openclaw/openclawCommands.js';
-import type { Finding, StageResult } from '../core/types.js';
+import logKeywords from "../core/logKeywords.json" with { type: "json" };
+import type { Finding, StageResult } from "../core/types.js";
+import type { CollectedEvidence } from "../openclaw/openclawCommands.js";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
+  return typeof value === "object" && value !== null;
 }
 
 function extractMessages(data: unknown): string[] {
   if (!isRecord(data) || !Array.isArray(data.lines)) return [];
   return data.lines
-    .map((line) => (isRecord(line) && typeof line.message === 'string' ? line.message : null))
+    .map((line) => (isRecord(line) && typeof line.message === "string" ? line.message : null))
     .filter((line): line is string => line !== null);
 }
 
 function extractResponseChannel(data: unknown): string | null {
-  if (!isRecord(data) || typeof data.channel !== 'string') return null;
+  if (!isRecord(data) || typeof data.channel !== "string") return null;
   return data.channel;
 }
 
@@ -33,26 +33,26 @@ function unscopedResult(requestedChannel: string, responseChannel: string): LogA
   const evidence = `Requested logs for "${requestedChannel}" but "openclaw channels logs" returned logs scoped to "${responseChannel}" instead`;
   return {
     logStage: {
-      id: 'channel_logs_collected',
-      label: 'Channel logs collected',
-      status: 'warn',
+      id: "channel_logs_collected",
+      label: "Channel logs collected",
+      status: "warn",
       evidence,
       details:
-        'The channel filter did not apply as requested (this happens when the channel is not configured). Keyword matches in this response cannot be attributed to the requested channel, so they are not used to determine status.',
+        "The channel filter did not apply as requested (this happens when the channel is not configured). Keyword matches in this response cannot be attributed to the requested channel, so they are not used to determine status.",
     },
     deadLetterStage: {
-      id: 'channel_dead_letters',
-      label: 'Dead letters (derived from log scan)',
-      status: 'warn',
-      evidence: 'Not evaluated: returned logs are not scoped to the requested channel',
+      id: "channel_dead_letters",
+      label: "Dead letters (derived from log scan)",
+      status: "warn",
+      evidence: "Not evaluated: returned logs are not scoped to the requested channel",
     },
     findings: [
       {
-        severity: 'info',
-        code: 'log-scope-mismatch',
-        title: 'Channel logs were not scoped to the requested channel',
+        severity: "info",
+        code: "log-scope-mismatch",
+        title: "Channel logs were not scoped to the requested channel",
         details: evidence,
-        evidenceRef: 'channels-logs',
+        evidenceRef: "channels-logs",
       },
     ],
   };
@@ -64,20 +64,20 @@ export function analyzeChannelLogs(
 ): LogAnalysis {
   const findings: Finding[] = [];
 
-  if (channelLogs.kind !== 'json') {
+  if (channelLogs.kind !== "json") {
     return {
       logStage: {
-        id: 'channel_logs_collected',
-        label: 'Channel logs collected',
-        status: 'warn',
-        evidence: 'channels logs --json did not return JSON',
-        details: channelLogs.kind === 'text' ? channelLogs.parseWarning : undefined,
+        id: "channel_logs_collected",
+        label: "Channel logs collected",
+        status: "warn",
+        evidence: "channels logs --json did not return JSON",
+        details: channelLogs.kind === "text" ? channelLogs.parseWarning : undefined,
       },
       deadLetterStage: {
-        id: 'channel_dead_letters',
-        label: 'Dead letters (derived from log scan)',
-        status: 'warn',
-        evidence: 'No logs available to scan for dead-letter/outbound-failure keywords',
+        id: "channel_dead_letters",
+        label: "Dead letters (derived from log scan)",
+        status: "warn",
+        evidence: "No logs available to scan for dead-letter/outbound-failure keywords",
       },
       findings,
     };
@@ -85,7 +85,7 @@ export function analyzeChannelLogs(
 
   const responseChannel = extractResponseChannel(channelLogs.data);
   if (
-    requestedChannel !== 'all' &&
+    requestedChannel !== "all" &&
     responseChannel !== null &&
     responseChannel !== requestedChannel
   ) {
@@ -107,7 +107,7 @@ export function analyzeChannelLogs(
     const failureMatched = matchesAny(message, logKeywords.failureEvidence);
     for (const keyword of failureMatched) {
       failureMatches.add(keyword);
-      if (keyword === 'dead-letter') deadLetterSeen = true;
+      if (keyword === "dead-letter") deadLetterSeen = true;
     }
   }
 
@@ -115,60 +115,60 @@ export function analyzeChannelLogs(
 
   if (failureSeen) {
     findings.push({
-      severity: 'error',
-      code: 'log-failure-keywords',
-      title: 'Log lines contain failure-related keywords',
-      details: `Matched: ${Array.from(failureMatches).join(', ')}`,
-      evidenceRef: 'channels-logs',
+      severity: "error",
+      code: "log-failure-keywords",
+      title: "Log lines contain failure-related keywords",
+      details: `Matched: ${Array.from(failureMatches).join(", ")}`,
+      evidenceRef: "channels-logs",
     });
   }
   if (reconnectSeen) {
     findings.push({
-      severity: 'warning',
-      code: 'log-reconnect-keywords',
-      title: 'Log lines show reconnect/heartbeat activity',
-      details: 'This may indicate a disconnect/reconnect loop.',
-      evidenceRef: 'channels-logs',
+      severity: "warning",
+      code: "log-reconnect-keywords",
+      title: "Log lines show reconnect/heartbeat activity",
+      details: "This may indicate a disconnect/reconnect loop.",
+      evidenceRef: "channels-logs",
     });
   }
   if (inboundSeen) {
     findings.push({
-      severity: 'info',
-      code: 'log-inbound-observed',
-      title: 'Inbound message activity observed in logs',
-      details: 'A web-inbound keyword was found.',
-      evidenceRef: 'channels-logs',
+      severity: "info",
+      code: "log-inbound-observed",
+      title: "Inbound message activity observed in logs",
+      details: "A web-inbound keyword was found.",
+      evidenceRef: "channels-logs",
     });
   }
   if (processingSeen) {
     findings.push({
-      severity: 'info',
-      code: 'log-processing-observed',
-      title: 'Auto-reply/dispatch activity observed in logs',
-      details: 'A web-auto-reply or dispatch keyword was found.',
-      evidenceRef: 'channels-logs',
+      severity: "info",
+      code: "log-processing-observed",
+      title: "Auto-reply/dispatch activity observed in logs",
+      details: "A web-auto-reply or dispatch keyword was found.",
+      evidenceRef: "channels-logs",
     });
   }
 
-  const logStatus = failureSeen ? 'fail' : messages.length === 0 ? 'warn' : 'pass';
+  const logStatus = failureSeen ? "fail" : messages.length === 0 ? "warn" : "pass";
 
   return {
     logStage: {
-      id: 'channel_logs_collected',
-      label: 'Channel logs collected',
+      id: "channel_logs_collected",
+      label: "Channel logs collected",
       status: logStatus,
       evidence: `${messages.length} log lines scanned`,
-      details: failureSeen ? 'Failure-related keywords found, see findings' : undefined,
+      details: failureSeen ? "Failure-related keywords found, see findings" : undefined,
     },
     deadLetterStage: {
-      id: 'channel_dead_letters',
-      label: 'Dead letters (derived from log scan)',
-      status: deadLetterSeen ? 'fail' : 'pass',
+      id: "channel_dead_letters",
+      label: "Dead letters (derived from log scan)",
+      status: deadLetterSeen ? "fail" : "pass",
       evidence: deadLetterSeen
         ? 'A "dead-letter" keyword was found in scanned log lines'
         : 'No "dead-letter" keyword found in scanned log lines',
       details:
-        'No dedicated dead-letters command exists in this OpenClaw version; this is derived entirely from log keyword scanning.',
+        "No dedicated dead-letters command exists in this OpenClaw version; this is derived entirely from log keyword scanning.",
     },
     findings,
   };

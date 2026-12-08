@@ -1,27 +1,27 @@
-import type { CommandResult } from './commandRunner.js';
+import type { CommandResult } from "./commandRunner.js";
 
 export type ParsedCommandOutput<T = unknown> =
-  | { kind: 'json'; data: T }
-  | { kind: 'text'; text: string; parseWarning: string };
+  | { kind: "json"; data: T }
+  | { kind: "text"; text: string; parseWarning: string };
 
 export function parseJsonOutput<T = unknown>(result: CommandResult): ParsedCommandOutput<T> {
   const stdout = result.stdout.trim();
 
   if (!stdout) {
     return {
-      kind: 'text',
+      kind: "text",
       text: result.stderr.trim(),
-      parseWarning: 'command produced no stdout output',
+      parseWarning: "command produced no stdout output",
     };
   }
 
   try {
-    return { kind: 'json', data: JSON.parse(stdout) as T };
+    return { kind: "json", data: JSON.parse(stdout) as T };
   } catch {
     return {
-      kind: 'text',
+      kind: "text",
       text: stdout,
-      parseWarning: 'stdout was not valid JSON',
+      parseWarning: "stdout was not valid JSON",
     };
   }
 }

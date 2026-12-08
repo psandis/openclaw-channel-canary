@@ -1,4 +1,4 @@
-import { execa } from 'execa';
+import { execa } from "execa";
 
 export type CommandResult = {
   command: string;
@@ -29,8 +29,8 @@ export async function runCommand(
     command,
     args,
     exitCode: result.exitCode ?? null,
-    stdout: result.stdout ?? '',
-    stderr: result.stderr ?? '',
+    stdout: result.stdout ?? "",
+    stderr: result.stderr ?? "",
     durationMs: result.durationMs,
     timedOut: result.timedOut,
     error: result.failed ? result.shortMessage : undefined,

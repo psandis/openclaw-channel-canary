@@ -3,6 +3,10 @@
   { "name": "bearer-token", "pattern": "Bearer [A-Za-z0-9._-]+", "flags": "gi" },
   { "name": "slack-token", "pattern": "xox[baprs]-[A-Za-z0-9-]+", "flags": "g" },
   { "name": "email", "pattern": "[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}", "flags": "gi" },
-  { "name": "webhook-url", "pattern": "https?://[^\\s\"']*(hooks|webhook)[^\\s\"']*", "flags": "gi" },
+  {
+    "name": "webhook-url",
+    "pattern": "https?://[^\\s\"']*(hooks|webhook)[^\\s\"']*",
+    "flags": "gi"
+  },
   { "name": "phone-like-e164", "pattern": "\\+[0-9]{7,15}", "flags": "g" }
 ]

@@ -1,19 +1,9 @@
-import os from 'node:os';
-import pkg from '../../package.json' with { type: 'json' };
-import {
-  collectChannelLogs,
-  collectChannelsList,
-  collectChannelsStatusProbe,
-  collectHealth,
-  collectOpenClawVersion,
-  collectStatusDeep,
-} from '../openclaw/openclawCommands.js';
-import { writeEvidenceFile } from '../utils/filesystem.js';
-import { writeJsonReport } from '../reports/jsonReport.js';
-import { analyzeGateway } from '../analyzers/gatewayAnalyzer.js';
-import { analyzeChannel } from '../analyzers/channelAnalyzer.js';
-import { analyzeChannelLogs } from '../analyzers/logAnalyzer.js';
-import { decideChannelStatus } from '../analyzers/decisionEngine.js';
+import os from "node:os";
+import pkg from "../../package.json" with { type: "json" };
+import { analyzeChannel } from "../analyzers/channelAnalyzer.js";
+import { decideChannelStatus } from "../analyzers/decisionEngine.js";
+import { analyzeGateway } from "../analyzers/gatewayAnalyzer.js";
+import { analyzeChannelLogs } from "../analyzers/logAnalyzer.js";
 import type {
   CanaryReport,
   CanaryStatus,
@@ -21,7 +11,17 @@ import type {
   EvidenceFile,
   Finding,
   StageResult,
-} from '../core/types.js';
+} from "../core/types.js";
+import {
+  collectChannelLogs,
+  collectChannelsList,
+  collectChannelsStatusProbe,
+  collectHealth,
+  collectOpenClawVersion,
+  collectStatusDeep,
+} from "../openclaw/openclawCommands.js";
+import { writeJsonReport } from "../reports/jsonReport.js";
+import { writeEvidenceFile } from "../utils/filesystem.js";
 
 export type CheckCommandOptions = {
   channel: string;
@@ -42,8 +42,8 @@ export async function runCheckCommand(options: CheckCommandOptions): Promise<Can
   evidenceFiles.push(
     await writeEvidenceFile(
       options.outputDir,
-      'openclaw-version',
-      'openclaw --version',
+      "openclaw-version",
+      "openclaw --version",
       version,
       options.redact,
     ),
@@ -52,24 +52,24 @@ export async function runCheckCommand(options: CheckCommandOptions): Promise<Can
   const cliAvailable: StageResult =
     version.exitCode === 0
       ? {
-          id: 'openclaw_cli_available',
-          label: 'OpenClaw CLI available',
-          status: 'pass',
-          evidence: version.kind === 'text' ? version.text : JSON.stringify(version.data),
+          id: "openclaw_cli_available",
+          label: "OpenClaw CLI available",
+          status: "pass",
+          evidence: version.kind === "text" ? version.text : JSON.stringify(version.data),
         }
       : {
-          id: 'openclaw_cli_available',
-          label: 'OpenClaw CLI available',
-          status: 'fail',
-          evidence: version.error ?? 'openclaw --version failed',
+          id: "openclaw_cli_available",
+          label: "OpenClaw CLI available",
+          status: "fail",
+          evidence: version.error ?? "openclaw --version failed",
         };
 
   const health = await collectHealth(options.timeoutMs);
   evidenceFiles.push(
     await writeEvidenceFile(
       options.outputDir,
-      'health',
-      'openclaw health --json',
+      "health",
+      "openclaw health --json",
       health,
       options.redact,
     ),
@@ -79,8 +79,8 @@ export async function runCheckCommand(options: CheckCommandOptions): Promise<Can
   evidenceFiles.push(
     await writeEvidenceFile(
       options.outputDir,
-      'status-deep',
-      'openclaw status --deep --json',
+      "status-deep",
+      "openclaw status --deep --json",
       statusDeep,
       options.redact,
     ),
@@ -90,8 +90,8 @@ export async function runCheckCommand(options: CheckCommandOptions): Promise<Can
   evidenceFiles.push(
     await writeEvidenceFile(
       options.outputDir,
-      'channels-list',
-      'openclaw channels list --json',
+      "channels-list",
+      "openclaw channels list --json",
       channelsList,
       options.redact,
     ),
@@ -101,8 +101,8 @@ export async function runCheckCommand(options: CheckCommandOptions): Promise<Can
   evidenceFiles.push(
     await writeEvidenceFile(
       options.outputDir,
-      'channels-status-probe',
-      'openclaw channels status --probe --json',
+      "channels-status-probe",
+      "openclaw channels status --probe --json",
       channelsStatusProbe,
       options.redact,
     ),
@@ -123,9 +123,9 @@ export async function runCheckCommand(options: CheckCommandOptions): Promise<Can
   const channelAnalysis = analyzeChannel(options.channel, channelsList, channelsStatusProbe);
   const logAnalysis = analyzeChannelLogs(options.channel, channelLogs);
 
-  const channelListedStage = channelAnalysis.stages.find((s) => s.id === 'channel_listed');
+  const channelListedStage = channelAnalysis.stages.find((s) => s.id === "channel_listed");
   if (!channelListedStage) {
-    throw new Error('channelAnalyzer did not produce a channel_listed stage');
+    throw new Error("channelAnalyzer did not produce a channel_listed stage");
   }
 
   const decision = decideChannelStatus(
@@ -138,21 +138,21 @@ export async function runCheckCommand(options: CheckCommandOptions): Promise<Can
   const stages: StageResult[] = [
     cliAvailable,
     {
-      id: 'gateway_reachable',
-      label: 'Gateway reachable',
+      id: "gateway_reachable",
+      label: "Gateway reachable",
       status: gateway.status,
-      evidence: gateway.reachable === null ? 'unknown' : String(gateway.reachable),
+      evidence: gateway.reachable === null ? "unknown" : String(gateway.reachable),
     },
     ...channelAnalysis.stages,
     logAnalysis.logStage,
     logAnalysis.deadLetterStage,
     {
-      id: 'delivery_proof_level',
-      label: 'Delivery proof level',
-      status: 'pass',
+      id: "delivery_proof_level",
+      label: "Delivery proof level",
+      status: "pass",
       evidence: decision.proofLevel,
       details:
-        'v0.1 does not send a real canary message. User-visible delivery is not proven by this proof level.',
+        "v0.1 does not send a real canary message. User-visible delivery is not proven by this proof level.",
     },
   ];
 
@@ -194,9 +194,9 @@ export async function runCheckCommand(options: CheckCommandOptions): Promise<Can
     summary: {
       status: decision.status,
       checkedChannels: 1,
-      passedChannels: countByStatus('pass', channelStatuses),
-      warnedChannels: countByStatus('warn', channelStatuses),
-      failedChannels: countByStatus('fail', channelStatuses),
+      passedChannels: countByStatus("pass", channelStatuses),
+      warnedChannels: countByStatus("warn", channelStatuses),
+      failedChannels: countByStatus("fail", channelStatuses),
       topFindings: findings.slice(0, 5),
     },
     gateway,

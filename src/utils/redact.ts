@@ -1,4 +1,4 @@
-import redactionPatterns from '../core/redactionPatterns.json' with { type: 'json' };
+import redactionPatterns from "../core/redactionPatterns.json" with { type: "json" };
 
 export type RedactResult = {
   text: string;
@@ -14,7 +14,7 @@ export function redactText(input: string): RedactResult {
     if (testRegex.test(result)) {
       redacted = true;
       const replaceRegex = new RegExp(pattern, flags);
-      result = result.replace(replaceRegex, '[REDACTED]');
+      result = result.replace(replaceRegex, "[REDACTED]");
     }
   }
 
